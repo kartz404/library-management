@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Book = require('../models/Book');
+const handleError = require('./handleError');
 
 // Add a new book
 router.post('/', async (req, res) => {
@@ -10,7 +11,7 @@ router.post('/', async (req, res) => {
         await book.save();
         res.status(201).json(book);
     } catch (error) {
-        res.status(500).json({ error: "Error adding the book." });
+        handleError(res, error, "Error adding the book.");
     }
 });
 
@@ -20,7 +21,7 @@ router.get('/', async (req, res) => {
         const books = await Book.find();
         res.json(books);
     } catch (error) {
-        res.status(500).json({ error: "Error fetching books." });
+        handleError(res, error, "Error fetching books.");
     }
 });
 
@@ -33,27 +34,33 @@ router.get('/:id', async (req, res) => {
         }
         res.json(book);
     } catch (error) {
-        res.status(500).json({ error: "Error fetching the book." });
+        handleError(res, error, "Error fetching the book.");
     }
 });
 
 // Update a book
 router.put('/:id', async (req, res) => {
     try {
-        const updatedBook = await Book.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        const updatedBook = await Book.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+        if (!updatedBook) {
+            return res.status(404).json({ error: "Book not found." });
+        }
         res.json(updatedBook);
     } catch (error) {
-        res.status(500).json({ error: "Error updating the book." });
+        handleError(res, error, "Error updating the book.");
     }
 });
 
 // Delete a book
 router.delete('/:id', async (req, res) => {
     try {
-        await Book.findByIdAndDelete(req.params.id);
+        const deleted = await Book.findByIdAndDelete(req.params.id);
+        if (!deleted) {
+            return res.status(404).json({ error: "Book not found." });
+        }
         res.json({ message: "Book deleted successfully." });
     } catch (error) {
-        res.status(500).json({ error: "Error deleting the book." });
+        handleError(res, error, "Error deleting the book.");
     }
 });
 
